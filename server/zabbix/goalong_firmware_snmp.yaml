@@ -1,0 +1,130 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+  - uuid: cb03aa9e4b0b43489edc7a60d78fb664
+    name: Templates/GO Along
+  templates:
+  - uuid: 68c82a2b462c4ec78f33f25b522c220b
+    template: GO Along Firmware FortiGate SNMP
+    name: GO Along Firmware FortiGate SNMP
+    description: FortiGate firmware (FORTINET-FORTIGATE-MIB fgSysVersion) compared with {$FW.MIN}.
+    groups:
+    - name: Templates/GO Along
+    tags:
+    - tag: scope
+      value: patch
+    macros:
+    - macro: '{$FW.MIN}'
+      value: ''
+      description: Minimum approved firmware, e.g. 7.2.10. Empty = no check. Set per host or per tenant.
+    items:
+    - uuid: 700a31cffaf3418083adbf3061db7c77
+      name: Firmware version
+      type: SNMP_AGENT
+      snmp_oid: get[1.3.6.1.4.1.12356.101.4.1.1.0]
+      key: goalong.fw.version
+      delay: 1h
+      value_type: CHAR
+      preprocessing:
+      - type: REGEX
+        parameters:
+        - v?([0-9]+\.[0-9]+\.[0-9]+)
+        - \1
+      tags:
+      - tag: scope
+        value: patch
+    - uuid: 7778fd6492df4f138610940e229f3ac0
+      name: Firmware below baseline
+      type: DEPENDENT
+      key: goalong.fw.below_baseline
+      delay: '0'
+      value_type: UNSIGNED
+      master_item:
+        key: goalong.fw.version
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          // Parse "7.2.10" / "15.2(7)E4" / "17.09.04a" to a number and compare with {$FW.MIN}.
+          function num(v) {
+              var m = String(v).match(/(\d+)\.(\d+)(?:[.(](\d+))?/);
+              if (!m) { return null; }
+              return parseInt(m[1], 10) * 1000000 + parseInt(m[2], 10) * 1000 + parseInt(m[3] || '0', 10);
+          }
+          var min = '{$FW.MIN}';
+          if (min === '' || min.charAt(0) === '{') { return 0; }
+          var cur = num(value), base = num(min);
+          if (cur === null) { throw 'cannot parse firmware version: ' + value; }
+          if (base === null) { throw 'cannot parse {$FW.MIN}: ' + min; }
+          return cur < base ? 1 : 0;
+      tags:
+      - tag: scope
+        value: patch
+      triggers:
+      - uuid: eb421b6d60364048bd69d87cc2f07cf6
+        expression: last(/GO Along Firmware FortiGate SNMP/goalong.fw.below_baseline)=1
+        name: Firmware older than approved baseline {$FW.MIN}
+        opdata: 'Current: {ITEM.LASTVALUE}'
+        priority: HIGH
+  - uuid: 2ecf00d3156c4d709c9fd736e276eec9
+    template: GO Along Firmware Cisco SNMP
+    name: GO Along Firmware Cisco SNMP
+    description: Cisco IOS / IOS-XE version from sysDescr compared with {$FW.MIN}.
+    groups:
+    - name: Templates/GO Along
+    tags:
+    - tag: scope
+      value: patch
+    macros:
+    - macro: '{$FW.MIN}'
+      value: ''
+      description: Minimum approved firmware, e.g. 7.2.10. Empty = no check. Set per host or per tenant.
+    items:
+    - uuid: ce9eadd1ec76412ab04ee24ef68c9830
+      name: Firmware version
+      type: SNMP_AGENT
+      snmp_oid: get[1.3.6.1.2.1.1.1.0]
+      key: goalong.fw.version
+      delay: 1h
+      value_type: CHAR
+      preprocessing:
+      - type: REGEX
+        parameters:
+        - Version ([0-9][^ ,]*)
+        - \1
+      tags:
+      - tag: scope
+        value: patch
+    - uuid: 0cd8686e7d31488f9747b4275ec2cf7c
+      name: Firmware below baseline
+      type: DEPENDENT
+      key: goalong.fw.below_baseline
+      delay: '0'
+      value_type: UNSIGNED
+      master_item:
+        key: goalong.fw.version
+      preprocessing:
+      - type: JAVASCRIPT
+        parameters:
+        - |
+          // Parse "7.2.10" / "15.2(7)E4" / "17.09.04a" to a number and compare with {$FW.MIN}.
+          function num(v) {
+              var m = String(v).match(/(\d+)\.(\d+)(?:[.(](\d+))?/);
+              if (!m) { return null; }
+              return parseInt(m[1], 10) * 1000000 + parseInt(m[2], 10) * 1000 + parseInt(m[3] || '0', 10);
+          }
+          var min = '{$FW.MIN}';
+          if (min === '' || min.charAt(0) === '{') { return 0; }
+          var cur = num(value), base = num(min);
+          if (cur === null) { throw 'cannot parse firmware version: ' + value; }
+          if (base === null) { throw 'cannot parse {$FW.MIN}: ' + min; }
+          return cur < base ? 1 : 0;
+      tags:
+      - tag: scope
+        value: patch
+      triggers:
+      - uuid: cd9526a12d40406e94aad754e51f51a0
+        expression: last(/GO Along Firmware Cisco SNMP/goalong.fw.below_baseline)=1
+        name: Firmware older than approved baseline {$FW.MIN}
+        opdata: 'Current: {ITEM.LASTVALUE}'
+        priority: HIGH

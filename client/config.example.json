@@ -1,0 +1,36 @@
+{
+  "tenant_id": "t-demo",
+  "device_name": "",
+  "backend_url": "https://helpdesk.example.com",
+  "interval_seconds": 60,
+  "patch_interval_hours": 6,
+
+  "tailnet": {
+    "enabled": true,
+    "control_url": "",
+    "auth_key": "tskey-auth-REPLACE-tagged-for-tenant",
+    "state_dir": "C:\\ProgramData\\GoAlong\\HelpdeskAgent\\tailnet",
+    "hostname": ""
+  },
+
+  "rustdesk": {
+    "enabled": true,
+    "binary": "",
+    "local_port": 21118
+  },
+
+  "zabbix": {
+    "enabled": true,
+    "server": "100.100.1.10:10051",
+    "host": "",
+    "timeout_seconds": 5
+  },
+
+  "wazuh": {
+    "enabled": true,
+    "mode": "file",
+    "file_path": "C:\\ProgramData\\GoAlong\\HelpdeskAgent\\logs\\events.json",
+    "syslog_addr": "100.100.1.20:514",
+    "syslog_proto": "udp"
+  }
+}

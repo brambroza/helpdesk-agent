@@ -1,0 +1,88 @@
+#!/var/ossec/framework/python/bin/python3
+"""Wazuh integration: forward alerts (level >= the <level> in ossec.conf) to the GO Along NOC.
+
+Install on the Wazuh manager:
+    cp custom-goalong-noc /var/ossec/integrations/
+    chown root:wazuh /var/ossec/integrations/custom-goalong-noc
+    chmod 750 /var/ossec/integrations/custom-goalong-noc
+Then add the <integration> block from ossec-snippets.xml and restart wazuh-manager.
+
+Wazuh calls: custom-goalong-noc <alert_file> <api_key> <hook_url> [...]
+"""
+import json
+import sys
+import urllib.request
+
+LOG = "/var/ossec/logs/integrations.log"
+
+
+def severity(level):
+    if level >= 12:
+        return "critical"
+    if level >= 10:
+        return "high"
+    if level >= 7:
+        return "average"
+    return "info"
+
+
+def build(alert):
+    rule = alert.get("rule", {})
+    agent = alert.get("agent", {})
+    data = alert.get("data", {})
+    labels = agent.get("labels", {})
+    level = int(rule.get("level", 0))
+    return {
+        "source": "wazuh",
+        "event_id": alert.get("id", ""),
+        "status": "problem",  # Wazuh has no recovery; staff close it in the NOC
+        "severity": severity(level),
+        # tenant: agent label <label key="tenant">, else our own agent events
+        "tenant_id": labels.get("tenant") or data.get("tenant_id", ""),
+        "host": agent.get("name", ""),
+        "host_ip": agent.get("ip", ""),
+        "problem": rule.get("description", ""),
+        "started_at": alert.get("timestamp", ""),
+        "rule_id": rule.get("id", ""),
+        "rule_level": level,
+        "groups": rule.get("groups", []),
+    }
+
+
+def send(url, token, payload):
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json", "Authorization": "Bearer " + token},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        if not 200 <= resp.status < 300:
+            raise RuntimeError("HTTP %d" % resp.status)
+
+
+def log(msg):
+    try:
+        with open(LOG, "a") as fh:
+            fh.write("custom-goalong-noc: %s\n" % msg)
+    except OSError:
+        pass
+
+
+def main(argv):
+    if len(argv) < 4:
+        log("usage: custom-goalong-noc <alert_file> <api_key> <hook_url>")
+        return 2
+    alert_file, token, url = argv[1], argv[2], argv[3]
+    try:
+        with open(alert_file) as fh:
+            alert = json.load(fh)
+        send(url, token, build(alert))
+    except Exception as e:  # never crash integratord
+        log("failed: %s" % e)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

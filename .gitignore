@@ -1,0 +1,4 @@
+client/dist/
+*.exe
+config.json
+.DS_Store

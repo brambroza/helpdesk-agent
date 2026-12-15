@@ -1,0 +1,62 @@
+<!--
+  GO Along Helpdesk Agent rules.
+  Copy to /var/ossec/etc/rules/helpdesk_rules.xml on the Wazuh manager, then restart wazuh-manager.
+  Events arrive as JSON (built-in json decoder) with "source":"helpdesk-agent".
+-->
+<group name="helpdesk_agent,">
+
+  <rule id="100500" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="source">^helpdesk-agent$</field>
+    <description>GO Along Helpdesk Agent event</description>
+  </rule>
+
+  <rule id="100501" level="3">
+    <if_sid>100500</if_sid>
+    <field name="event">^agent.started$</field>
+    <description>Helpdesk agent started on $(device)</description>
+  </rule>
+
+  <rule id="100510" level="3">
+    <if_sid>100500</if_sid>
+    <field name="event">^ticket.created$</field>
+    <description>Helpdesk ticket created on $(device): $(message)</description>
+  </rule>
+
+  <rule id="100520" level="5">
+    <if_sid>100500</if_sid>
+    <field name="event">^remote.requested$</field>
+    <description>Remote session requested for $(device)</description>
+    <group>remote_access,</group>
+  </rule>
+
+  <rule id="100521" level="8">
+    <if_sid>100500</if_sid>
+    <field name="event">^remote.accepted$</field>
+    <description>Remote session started on $(device)</description>
+    <group>remote_access,</group>
+  </rule>
+
+  <rule id="100522" level="5">
+    <if_sid>100500</if_sid>
+    <field name="event">^remote.denied$</field>
+    <description>User denied remote session on $(device)</description>
+    <group>remote_access,</group>
+  </rule>
+
+  <rule id="100523" level="3">
+    <if_sid>100500</if_sid>
+    <field name="event">^remote.ended$</field>
+    <description>Remote session ended on $(device)</description>
+    <group>remote_access,</group>
+  </rule>
+
+  <!-- Many remote requests in a short time on one device -->
+  <rule id="100524" level="10" frequency="5" timeframe="600">
+    <if_matched_sid>100520</if_matched_sid>
+    <same_field>device</same_field>
+    <description>5+ remote requests in 10 minutes for $(device)</description>
+    <group>remote_access,</group>
+  </rule>
+
+</group>

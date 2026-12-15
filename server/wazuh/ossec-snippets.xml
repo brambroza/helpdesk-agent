@@ -1,0 +1,38 @@
+<!-- A) file mode (recommended): add to the wazuh-agent ossec.conf on each endpoint -->
+
+<!-- Windows -->
+<localfile>
+  <log_format>json</log_format>
+  <location>C:\ProgramData\GoAlong\HelpdeskAgent\logs\events.json</location>
+</localfile>
+
+<!-- macOS -->
+<localfile>
+  <log_format>json</log_format>
+  <location>/Library/Application Support/GoAlong/HelpdeskAgent/logs/events.json</location>
+</localfile>
+
+
+<!-- B) syslog mode: add to the Wazuh MANAGER ossec.conf -->
+<!-- allowed-ips: the tailnet range, so only agents inside the tailnet can send -->
+<remote>
+  <connection>syslog</connection>
+  <port>514</port>
+  <protocol>udp</protocol>
+  <allowed-ips>100.64.0.0/10</allowed-ips>
+</remote>
+
+
+<!-- C) NOC: tenant label on each endpoint's wazuh-agent ossec.conf (alerts carry agent.labels.tenant) -->
+<labels>
+  <label key="tenant">t-demo</label>
+</labels>
+
+<!-- D) NOC: forward level >= 10 alerts from the MANAGER ossec.conf -->
+<integration>
+  <name>custom-goalong-noc</name>
+  <hook_url>https://noc.goalong.co.th/ingest/wazuh</hook_url>
+  <api_key>NOC_INGEST_TOKEN</api_key>
+  <level>10</level>
+  <alert_format>json</alert_format>
+</integration>

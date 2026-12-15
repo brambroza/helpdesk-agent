@@ -1,0 +1,170 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+  - uuid: cb03aa9e4b0b43489edc7a60d78fb664
+    name: Templates/GO Along
+  templates:
+  - uuid: 3ac709cf49b947c4939bcccf94cdbd16
+    template: GO Along Helpdesk Agent
+    name: GO Along Helpdesk Agent
+    description: Trapper items pushed by the GO Along IT Helpdesk Agent (Zabbix sender protocol). Host name in Zabbix must equal zabbix.host in the agent config.
+    groups:
+    - name: Templates/GO Along
+    items:
+    - uuid: 21a5c0a7d4104d0db70c9d28259e6efc
+      name: Agent heartbeat
+      type: TRAP
+      key: helpdesk.heartbeat
+      value_type: UNSIGNED
+      units: unixtime
+      triggers:
+      - uuid: c2f478b3c09c440798c12e8ee4e15884
+        expression: nodata(/GO Along Helpdesk Agent/helpdesk.heartbeat,10m)=1
+        name: 'Helpdesk agent: no heartbeat for 10 minutes'
+        priority: AVERAGE
+    - uuid: 5ad04becf2434fd5ba400e8adede807f
+      name: Agent version
+      type: TRAP
+      key: helpdesk.agent.version
+      value_type: CHAR
+    - uuid: 314cfe9ad1244f12bbd0645667dcbae4
+      name: CPU used
+      type: TRAP
+      key: helpdesk.cpu.pused
+      value_type: FLOAT
+      units: '%'
+    - uuid: f0f933eeb37c4257b8cdd5121805e804
+      name: Memory used
+      type: TRAP
+      key: helpdesk.mem.pused
+      value_type: FLOAT
+      units: '%'
+    - uuid: df2c38c0e3574fbeb2f5ba799f28b18e
+      name: System disk used
+      type: TRAP
+      key: helpdesk.disk.system.pused
+      value_type: FLOAT
+      units: '%'
+      triggers:
+      - uuid: 99ed77b0f3b54d2c8be6b5cf5c5f25b6
+        expression: last(/GO Along Helpdesk Agent/helpdesk.disk.system.pused)>90
+        name: 'Helpdesk agent: system disk over 90%'
+        priority: WARNING
+    - uuid: 32b78e13a3bb44c3bab5e7f8bd48a519
+      name: System disk free
+      type: TRAP
+      key: helpdesk.disk.system.free_gb
+      value_type: FLOAT
+      units: GB
+    - uuid: a51491fa7bde40849cc1e70db9f279cf
+      name: Uptime
+      type: TRAP
+      key: helpdesk.uptime
+      value_type: UNSIGNED
+      units: uptime
+    - uuid: d652665785214042a22be19b7c07f3bd
+      name: Remote session active
+      type: TRAP
+      key: helpdesk.remote.active
+      value_type: UNSIGNED
+    - uuid: 7e1f3c2a9b4d4e6f8a0b1c2d3e4f5a6b
+      name: Last helpdesk event (JSON)
+      type: TRAP
+      key: helpdesk.event
+      value_type: TEXT
+    - uuid: b38a3adfdc3849df9f80a5e34d60ef51
+      name: 'Patch: last check'
+      type: TRAP
+      key: helpdesk.patch.checked
+      value_type: UNSIGNED
+      tags:
+      - tag: scope
+        value: patch
+      units: unixtime
+      triggers:
+      - uuid: 69e13f1db105406094ffe118ed3728f1
+        expression: nodata(/GO Along Helpdesk Agent/helpdesk.patch.checked,2d)=1
+        name: 'Patch: no update check for 2 days'
+        priority: WARNING
+    - uuid: 4c1e64ca24ef41e0933e64ddedb03f5c
+      name: 'Patch: pending updates'
+      type: TRAP
+      key: helpdesk.patch.pending
+      value_type: UNSIGNED
+      tags:
+      - tag: scope
+        value: patch
+    - uuid: 3ed6aca572ff48d186c3461760c7d565
+      name: 'Patch: pending security updates'
+      type: TRAP
+      key: helpdesk.patch.security_pending
+      value_type: UNSIGNED
+      tags:
+      - tag: scope
+        value: patch
+      triggers:
+      - uuid: 6cc01b3362a248ffaf88097f3f475815
+        expression: min(/GO Along Helpdesk Agent/helpdesk.patch.security_pending,{$PATCH.SEC.GRACE})>0
+        name: 'Patch: security updates pending longer than {$PATCH.SEC.GRACE}'
+        priority: AVERAGE
+    - uuid: 2f4f6f3b6cd9484891ca55f6d4db398d
+      name: 'Patch: days since last install'
+      type: TRAP
+      key: helpdesk.patch.last_installed_days
+      value_type: FLOAT
+      tags:
+      - tag: scope
+        value: patch
+      units: d
+      triggers:
+      - uuid: 95bb643377904031905f1fd969a1546c
+        expression: last(/GO Along Helpdesk Agent/helpdesk.patch.last_installed_days)>{$PATCH.MAX.AGE}
+        name: 'Patch: no update installed for over {$PATCH.MAX.AGE} days'
+        priority: WARNING
+    - uuid: 11b7cf87f1a34973a0b227e54c371973
+      name: 'Patch: reboot required'
+      type: TRAP
+      key: helpdesk.patch.reboot_required
+      value_type: UNSIGNED
+      tags:
+      - tag: scope
+        value: patch
+      triggers:
+      - uuid: d6249505a798481eb17e63405fb333d7
+        expression: min(/GO Along Helpdesk Agent/helpdesk.patch.reboot_required,{$PATCH.REBOOT.GRACE})=1
+        name: 'Patch: reboot pending longer than {$PATCH.REBOOT.GRACE}'
+        priority: WARNING
+    - uuid: 9d1c015cd9fd4e1da1cdae8ba9b28655
+      name: OS name
+      type: TRAP
+      key: helpdesk.os.name
+      value_type: CHAR
+      tags:
+      - tag: scope
+        value: patch
+      triggers:
+      - uuid: df588507bb5c49d3a6cc288c461f6f12
+        expression: find(/GO Along Helpdesk Agent/helpdesk.os.name,,"regexp","{$OS.EOL.REGEX}")=1
+        name: 'OS out of vendor support: {ITEM.LASTVALUE}'
+        priority: AVERAGE
+    - uuid: 28890d7e18a743ba8ce45b97284d0623
+      name: OS build
+      type: TRAP
+      key: helpdesk.os.build
+      value_type: CHAR
+      tags:
+      - tag: scope
+        value: patch
+    macros:
+    - macro: '{$PATCH.MAX.AGE}'
+      value: '30'
+      description: Days without any installed update before warning
+    - macro: '{$PATCH.SEC.GRACE}'
+      value: 14d
+      description: How long security updates may stay pending
+    - macro: '{$PATCH.REBOOT.GRACE}'
+      value: 3d
+      description: How long a pending reboot may last
+    - macro: '{$OS.EOL.REGEX}'
+      value: '^Microsoft Windows (7|8|8\.1|10) '
+      description: OS names out of vendor support
